@@ -26,3 +26,7 @@ Thumbs.db
 
 # reference documents kept locally
 *.pdf
+
+# Firebase local state
+.firebase/
+firebase-debug.log

@@ -16,9 +16,9 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  // Serves the production build. Run `npm run build` first, or use `npm run test:e2e`.
+  // Serves the static export in `out`. Run `npm run build` first, or use `npm run test:e2e`.
   webServer: {
-    command: `npm run start -- --port ${port}`,
+    command: `npx serve out --listen ${port} --no-clipboard`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

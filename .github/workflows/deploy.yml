@@ -1,0 +1,60 @@
+name: Deploy to Firebase Hosting
+
+# Every merge into main publishes the site to Firebase Hosting (free Spark plan).
+# One-time setup, done in the GitHub repository settings:
+#   Secrets   → FIREBASE_SERVICE_ACCOUNT: the JSON key of a Firebase service account
+#   Variables → FIREBASE_PROJECT_ID: the Firebase project id, e.g. samisthi-aranya
+#   Variables → SITE_URL: the public address, e.g. https://samisthiaranya.com
+# Until the secret exists, the job skips with a notice instead of failing.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIREBASE_CONNECTED: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Firebase not connected yet
+        if: env.FIREBASE_CONNECTED != 'true'
+        run: echo "::notice::Skipping deploy. Add the FIREBASE_SERVICE_ACCOUNT secret and the FIREBASE_PROJECT_ID and SITE_URL variables to turn on automatic deploys."
+
+      - uses: actions/checkout@v4
+        if: env.FIREBASE_CONNECTED == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.FIREBASE_CONNECTED == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: env.FIREBASE_CONNECTED == 'true'
+        run: npm ci
+
+      - name: Build the static site
+        if: env.FIREBASE_CONNECTED == 'true'
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+        run: npm run build
+
+      - name: Publish to Firebase Hosting
+        if: env.FIREBASE_CONNECTED == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live

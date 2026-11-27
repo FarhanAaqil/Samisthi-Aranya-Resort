@@ -2,7 +2,7 @@
 
 Website for **Samisthi Aranya Resorts**, a retreat on the edge of the Nallamala forest near Mannanur, on the Srisailam highway in Telangana. _Breathe Nallamala. Where Nature Meets Luxury._
 
-Live: https://samisthiaranyaresort.vercel.app/ (a custom domain will be connected later).
+Hosted free on Google's Firebase Hosting as a static site; the only running cost is the domain name.
 
 It is one long page: the resort, rooms and rates, experiences, the jungle safari and nearby places, a gallery, celebrations, FAQs and contact. Guests reach the resort team by phone or WhatsApp. **The site takes no bookings and no payments, and shows no live availability.** The availability form only writes a WhatsApp message for the guest to send.
 
@@ -14,7 +14,7 @@ It is one long page: the resort, rooms and rates, experiences, the jungle safari
 - [lucide-react](https://lucide.dev) icons
 - ESLint 9, Prettier, Playwright and axe-core for checks
 
-Every page is statically generated. The only code that runs in the browser is the header, the booking form, dialog and bars, the photo viewers, the scroll effects and the small weather note.
+Every page is exported as plain static files (`out/`), so the site needs no server and can be hosted for free. The only code that runs in the browser is the header, the booking form, dialog and bars, the photo viewers, the scroll effects and the small weather note.
 
 ## Getting started
 
@@ -29,7 +29,7 @@ npm run dev        # http://localhost:3000
 | ------------------- | -------------------------------------------------------- |
 | `npm run dev`       | Development server                                       |
 | `npm run build`     | Production build                                         |
-| `npm run start`     | Serve the production build                               |
+| `npm run start`     | Serve the static export in `out/`                        |
 | `npm run lint`      | ESLint                                                   |
 | `npm run format`    | Format everything with Prettier (`format:check` to test) |
 | `npm run typecheck` | Generate Next's types, then run the TypeScript compiler  |
@@ -92,20 +92,37 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `master` and e
 1. **Lint, types and build**: ESLint, Prettier check, TypeScript, production build
 2. **Browser tests**: Playwright on a desktop and a phone profile. They cover the booking form, photo viewers, gallery, FAQ, menus and links, plus an axe accessibility scan of every page
 
-Work happens on `master`. Each phase goes into `main` through a pull request once CI is green, and Vercel deploys `main`.
+Work happens on `master`. Each phase goes into `main` through a pull request once CI is green, and `.github/workflows/deploy.yml` publishes `main` to Firebase Hosting.
 
 ## Performance notes
 
-Measured with Chrome's CPU slowed four times: the hero paints at about one second, and scrolling the whole page produces no long main-thread tasks. Lighthouse run against `localhost` reports a slower simulated LCP than real Chrome does. Locally all the JavaScript finishes before first paint, and Lighthouse's simulation then counts it towards LCP. Measure the deployed site for representative numbers.
+Measured with Chrome's CPU slowed four times: the hero paints at about one second, and scrolling the whole page produces no long main-thread tasks. Measure the hosted site, not `localhost`, for representative Lighthouse numbers.
 
-## Going live on a custom domain
+## Hosting: Firebase (free) and your own domain
 
-1. Connect the domain in the Vercel project.
-2. Set `NEXT_PUBLIC_SITE_URL` to it (no trailing slash). Until then, canonical links, the sitemap and social previews use the Vercel production URL automatically.
-3. Vercel's Hobby plan is for personal, non-commercial use, so a commercial resort site needs a plan that permits it. Check [Vercel's pricing and terms](https://vercel.com/pricing).
-4. Submit `/sitemap.xml` in Google Search Console, and keep the Google Business Profile's name, phone number and map pin identical to the site's.
+The site is a static export, so Firebase Hosting's free **Spark** plan serves it with no subscription and no card: 10 GB of storage and about 360 MB of traffic a day, which is several hundred visits a day. Photos are resized into WebP at build time (`scripts/optimize-images.mjs`), so there is no image server to pay for. If traffic ever outgrows the free quota, the same `out/` folder can move to Cloudflare Pages, which is also free.
 
-Preview deployments send `noindex` and a disallow-all `robots.txt`, so only production is indexed.
+### One-time setup
+
+1. **Create the Firebase project.** Sign in at [console.firebase.google.com](https://console.firebase.google.com) with the resort's Google account, click **Add project** and name it, for example, `samisthi-aranya`. Turn off Google Analytics when asked. Note the project id it shows (for example `samisthi-aranya` or `samisthi-aranya-1a2b3`).
+2. **Turn on Hosting.** In the project, open **Build → Hosting → Get started** and click through; no files need uploading here.
+3. **Create a deploy key.** Open **Project settings (gear) → Service accounts → Generate new private key**. A JSON file downloads. Keep it private.
+4. **Give GitHub the key.** In the GitHub repository, open **Settings → Secrets and variables → Actions**:
+   - **Secrets → New repository secret:** name `FIREBASE_SERVICE_ACCOUNT`, value: paste the whole JSON file.
+   - **Variables → New repository variable:** `FIREBASE_PROJECT_ID` = your project id.
+   - **Variables → New repository variable:** `SITE_URL` = `https://<project-id>.web.app` for now, and later your own domain.
+5. **Deploy.** Open **Actions → Deploy to Firebase Hosting → Run workflow** (or merge anything into `main`). The site appears at `https://<project-id>.web.app`.
+
+### Your own domain
+
+`aranyaresort.com` belongs to another business (it redirects to aranyalodge.com), so choose a free name such as `samisthiaranya.com`.
+
+1. Buy the domain from any registrar (Cloudflare Registrar, GoDaddy, Namecheap, Hostinger). Turn on auto-renew.
+2. In Firebase, open **Hosting → Add custom domain**, enter the domain, and add the TXT and A records Firebase shows at your registrar's DNS settings. Firebase issues the HTTPS certificate itself, usually within a few hours.
+3. Change the GitHub variable `SITE_URL` to `https://samisthiaranya.com` and run the deploy workflow again, so canonical links, the sitemap and social previews use the new address.
+4. Submit `https://samisthiaranya.com/sitemap.xml` in Google Search Console, and keep the Google Business Profile's name, phone number and website identical to the site's.
+
+Once Firebase is live, delete the old Vercel project so only one copy of the site exists.
 
 ## Still needed from the owner
 

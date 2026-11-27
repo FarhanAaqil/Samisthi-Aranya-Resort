@@ -2,6 +2,9 @@ import type { MetadataRoute } from 'next';
 
 import { RESORT } from '@/data/resort';
 
+// Generated once at build time for the static export.
+export const dynamic = 'force-static';
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: RESORT.name,
